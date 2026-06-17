@@ -53,10 +53,3 @@ Daha geniş fetva veri seti
 Daha iyi Türkçe arama
 Kaynaklı özetleme
 Prompt injection testleri
-
-Sonra commit ve push:
-
-```powershell
-git add README.md
-git commit -m "Add README"
-git push
