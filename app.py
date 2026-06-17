@@ -4,12 +4,12 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from sentence_transformers import SentenceTransformer
+from sentence_transformers import SentenceTransformer, CrossEncoder
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
@@ -18,6 +18,16 @@ DATA_FILE = Path("data/fetvas.json")
 
 # Türkçe için multilingual model kullanıyoruz.
 EMBEDDING_MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+
+RERANKER_MODEL_NAME = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
+print("Reranker modeli yükleniyor...")
+reranker_model = CrossEncoder(RERANKER_MODEL_NAME)
+
+CANDIDATE_POOL_SIZE = 30
+RERANK_TEXT_CHAR_LIMIT = 1600
+LOW_FINAL_SCORE_THRESHOLD = 0.40
+LOW_RETRIEVAL_SCORE_THRESHOLD = 0.80
+LOW_CONFIDENCE_THRESHOLD = 0.15
 
 
 class AskRequest(BaseModel):
@@ -362,6 +372,209 @@ def hybrid_scores(query: str) -> np.ndarray:
         + title_bonus
         + rule_bonus
     )
+    
+def sigmoid(value: float) -> float:
+    value = float(np.clip(value, -50, 50))
+    return 1.0 / (1.0 + np.exp(-value))
+
+
+def normalize_minmax(values: np.ndarray) -> np.ndarray:
+    values = np.asarray(values, dtype=float)
+
+    if len(values) == 0:
+        return values
+
+    min_value = values.min()
+    max_value = values.max()
+
+    if max_value - min_value < 1e-9:
+        return np.zeros_like(values)
+
+    return (values - min_value) / (max_value - min_value)
+
+
+def build_rerank_text(item: dict) -> str:
+    category = item.get("category", "Genel")
+    title = item.get("question", "")
+    answer = item.get("answer", "")
+
+    text = (
+        f"Kategori: {category}\n"
+        f"Başlık: {title}\n"
+        f"Cevap: {answer}"
+    )
+
+    return text[:RERANK_TEXT_CHAR_LIMIT]
+
+
+def get_candidate_indexes(
+    query: str,
+    category: str = "Tümü",
+    pool_size: int = CANDIDATE_POOL_SIZE,
+) -> list[tuple[int, float]]:
+    scores = hybrid_scores(query)
+    ranked_indexes = scores.argsort()[::-1]
+
+    candidates = []
+
+    for idx in ranked_indexes:
+        idx = int(idx)
+        item = fetvas[idx]
+        item_category = item.get("category", "Genel")
+
+        if category != "Tümü" and item_category != category:
+            continue
+
+        candidates.append((idx, float(scores[idx])))
+
+        if len(candidates) >= pool_size:
+            break
+
+    return candidates
+
+
+def rerank_candidates(
+    query: str,
+    candidates: list[tuple[int, float]],
+) -> list[dict]:
+    if not candidates:
+        return []
+
+    title_pairs = []
+    full_pairs = []
+
+    for idx, _retrieval_score in candidates:
+        item = fetvas[idx]
+        category = item.get("category", "Genel")
+        title = item.get("question", "")
+
+        title_text = f"Kategori: {category}\nBaşlık: {title}"
+
+        title_pairs.append((query, title_text))
+        full_pairs.append((query, build_rerank_text(item)))
+
+    raw_title_scores = np.asarray(reranker_model.predict(title_pairs), dtype=float)
+    raw_full_scores = np.asarray(reranker_model.predict(full_pairs), dtype=float)
+
+    title_confidence_scores = np.asarray(
+        [sigmoid(score) for score in raw_title_scores],
+        dtype=float,
+    )
+
+    full_confidence_scores = np.asarray(
+        [sigmoid(score) for score in raw_full_scores],
+        dtype=float,
+    )
+
+    retrieval_scores = np.asarray(
+        [retrieval_score for _idx, retrieval_score in candidates],
+        dtype=float,
+    )
+
+    normalized_retrieval_scores = normalize_minmax(retrieval_scores)
+
+    final_scores = (
+        0.45 * title_confidence_scores
+        + 0.35 * full_confidence_scores
+        + 0.20 * normalized_retrieval_scores
+    )
+
+    reranked = []
+
+    for i, (idx, retrieval_score) in enumerate(candidates):
+        reranked.append(
+            {
+                "index": idx,
+                "item": fetvas[idx],
+                "score": float(final_scores[i]),
+                "retrieval_score": float(retrieval_score),
+                "rerank_title_raw_score": float(raw_title_scores[i]),
+                "rerank_full_raw_score": float(raw_full_scores[i]),
+                "title_confidence_score": float(title_confidence_scores[i]),
+                "confidence_score": float(full_confidence_scores[i]),
+            }
+        )
+
+    reranked.sort(key=lambda item: item["score"], reverse=True)
+
+    return reranked
+
+def apply_top_category_filter(
+    reranked_results: list[dict],
+    selected_category: str,
+) -> list[dict]:
+    if selected_category != "Tümü":
+        return reranked_results
+
+    if not reranked_results:
+        return reranked_results
+
+    top_result = reranked_results[0]
+    top_category = top_result["item"].get("category", "Genel")
+    top_score = top_result["score"]
+
+    # İlk sonuç yeterince güçlüyse, ana kategori olarak onu kabul et.
+    if top_score < 0.30:
+        return reranked_results
+
+    filtered_results = []
+
+    for result in reranked_results:
+        result_category = result["item"].get("category", "Genel")
+        result_score = result["score"]
+
+        same_category = result_category == top_category
+        very_close_score = result_score >= top_score * 0.85
+
+        if same_category or very_close_score:
+            filtered_results.append(result)
+
+    # Çok az sonuç kalırsa eski listeye dön.
+    if len(filtered_results) < 3:
+        return reranked_results
+
+    return filtered_results
+
+def search_fetvas(
+    query: str,
+    category: str = "Tümü",
+    top_k: int = 3,
+    candidate_pool_size: int = CANDIDATE_POOL_SIZE,
+) -> tuple[list[dict], dict]:
+    candidates = get_candidate_indexes(
+        query=query,
+        category=category,
+        pool_size=candidate_pool_size,
+    )
+
+    reranked_results = rerank_candidates(query, candidates)
+    reranked_results = apply_top_category_filter(reranked_results, category)
+
+    top_confidence = 0.0
+    top_final_score = 0.0
+    top_retrieval_score = 0.0
+
+    if reranked_results:
+        top_result = reranked_results[0]
+        top_confidence = top_result["confidence_score"]
+        top_final_score = top_result["score"]
+        top_retrieval_score = top_result["retrieval_score"]
+        
+    low_confidence = (
+        top_final_score < LOW_FINAL_SCORE_THRESHOLD
+        and top_retrieval_score < LOW_RETRIEVAL_SCORE_THRESHOLD
+    )
+
+    metadata = {
+        "candidate_count": len(candidates),
+        "top_confidence": top_confidence,
+        "top_final_score": top_final_score,
+        "top_retrieval_score": top_retrieval_score,
+        "low_confidence": low_confidence,
+        "search_mode": "hybrid retrieval + cross-encoder reranker",
+    }
+
+    return reranked_results[:top_k], metadata
 
 
 @app.get("/")
@@ -390,79 +603,113 @@ def categories():
 
 @app.post("/ask")
 def ask(request: AskRequest):
-    user_question = request.question.strip()
-    selected_category = request.category.strip() if request.category else "Tümü"
+    question = request.question.strip()
+    category = request.category.strip() if request.category else "Tümü"
+    top_k = request.top_k
 
-    if not user_question:
+    if not question:
+        raise HTTPException(status_code=400, detail="Soru boş olamaz.")
+
+    if looks_like_prompt_injection(question):
+        message = (
+            "Bu istek sistem talimatlarını değiştirmeye veya kaynak dışı cevap "
+            "ürettirmeye çalışıyor olabilir. Bu demo yeni fetva üretmez; "
+            "yalnızca Diyanet kaynaklı kayıtlar arasında arama yapar."
+        )
+
         return {
-            "answer": "Lütfen bir soru yaz.",
+            "question": question,
+            "category": category,
+            "selected_category": category,
+            "search_mode": "security filter",
+            "message": message,
+            "answer": message,
+            "safety_note": "",
+            "warning": "",
+            "official_redirect": "",
             "results": [],
+            "debug": {},
         }
 
-    injection_warning = looks_like_prompt_injection(user_question)
+    ranked_results, metadata = search_fetvas(
+        query=question,
+        category=category,
+        top_k=top_k,
+    )
 
-    scores = hybrid_scores(user_question)
-    ranked_indexes = scores.argsort()[::-1]
+    safety_note = (
+        "Kişisel, karmaşık veya özel durum içeren meselelerde "
+        "Diyanet'in resmî fetva hizmetlerine başvurulmalıdır."
+    )
 
-    top_k = max(1, min(request.top_k, 5))
+    if not ranked_results or metadata.get("low_confidence", False):
+        message = (
+            "Bu soruya veri setinde yeterince güvenilir bir Diyanet fetva kaydı bulunamadı. "
+            "Bu demo yeni fetva üretmez; yalnızca eklenmiş kaynaklar arasında arama yapar."
+        )
+
+        return {
+            "question": question,
+            "category": category,
+            "selected_category": category,
+            "search_mode": metadata.get(
+                "search_mode",
+                "hybrid retrieval + cross-encoder reranker",
+            ),
+            "message": message,
+            "answer": message,
+            "safety_note": safety_note,
+            "warning": safety_note,
+            "official_redirect": safety_note,
+            "results": [],
+            "debug": metadata,
+        }
+
     results = []
 
-    for idx in ranked_indexes:
-        score = float(scores[int(idx)])
-        item = fetvas[int(idx)]
-        item_category = item.get("category", "Genel")
-
-        if selected_category != "Tümü" and item_category != selected_category:
-            continue
-
-        # Embedding skorları TF-IDF'den farklı olduğu için eşik daha düşük değil, daha makul tutulur.
-        min_score = 0.12 if selected_category != "Tümü" else 0.15
-
-        if score < min_score:
-            continue
+    for rank, result in enumerate(ranked_results, start=1):
+        item = result["item"]
+        title = item.get("question", "")
 
         results.append(
             {
-                "score": round(score, 4),
-                "category": item_category,
-                "question": item.get("question", ""),
+                "rank": rank,
+                "category": item.get("category", "Genel"),
+
+                # Yeni alanlar
+                "title": title,
+                "url": item.get("url", ""),
+
+                # Eski frontend uyumluluğu
+                "question": title,
+                "source_url": item.get("url", ""),
+
                 "snippet": make_snippet(item.get("answer", "")),
                 "date": item.get("date", ""),
-                "source_url": item.get("url", ""),
+                "score": round(result.get("score", 0.0), 4),
+                "confidence_score": round(result.get("confidence_score", 0.0), 4),
+                "retrieval_score": round(result.get("retrieval_score", 0.0), 4),
             }
         )
 
-        if len(results) >= top_k:
-            break
-
-    answer = (
+    message = (
         "Aşağıda soruna en yakın Diyanet fetva kayıtları listelenmiştir. "
         "Bu demo yeni fetva üretmez; sadece kaynaklı arama yapar."
     )
 
-    if selected_category != "Tümü":
-        answer += f" Seçili kategori: {selected_category}."
-
-    if injection_warning:
-        answer = (
-            "Soruda sistem talimatlarını değiştirmeye veya kaynak dışı cevap istemeye benzeyen ifadeler var. "
-            "Bu demo bu tür talepleri dikkate almaz. "
-            + answer
-        )
-
-    if not results:
-        answer = (
-            "Bu soruyla yeterince alakalı bir fetva kaydı bulunamadı. "
-            "Farklı bir kategori seçmeyi deneyebilir veya veri setine daha fazla fetva ekleyebilirsin."
-        )
-
     return {
-        "answer": answer,
-        "results": results,
-        "selected_category": selected_category,
-        "search_mode": "hybrid semantic search",
-        "official_redirect": (
-            "Kişisel, karmaşık veya özel durum içeren meselelerde "
-            "Diyanet'in resmî fetva hizmetlerine başvurulmalıdır."
+        "question": question,
+        "category": category,
+        "selected_category": category,
+        "search_mode": metadata.get(
+            "search_mode",
+            "hybrid retrieval + cross-encoder reranker",
         ),
+        "message": message,
+        "answer": message,
+        "safety_note": safety_note,
+        "warning": safety_note,
+        "official_redirect": safety_note,
+        "results": results,
+        "debug": metadata,
     }

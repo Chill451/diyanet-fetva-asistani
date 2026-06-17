@@ -1,7 +1,7 @@
 import csv
 from pathlib import Path
 
-from app import fetvas, hybrid_scores, normalize_for_search
+from app import search_fetvas, normalize_for_search
 
 
 BENCHMARK_FILE = Path("diyanet_comparison_benchmark.csv")
@@ -41,34 +41,20 @@ def get_our_rank(
     expected_title_contains: str,
     max_rank: int = 10,
 ) -> int:
-    scores = hybrid_scores(query)
-    ranked_indexes = scores.argsort()[::-1]
+    results, _metadata = search_fetvas(
+        query=query,
+        category=category,
+        top_k=max_rank,
+        candidate_pool_size=50,
+    )
 
-    rank = 0
-
-    for idx in ranked_indexes:
-        item = fetvas[int(idx)]
-        item_category = item.get("category", "Genel")
-        score = float(scores[int(idx)])
-
-        if category != "Tümü" and item_category != category:
-            continue
-
-        min_score = 0.12 if category != "Tümü" else 0.15
-
-        if score < min_score:
-            continue
-
-        rank += 1
+    for rank, result in enumerate(results, start=1):
+        item = result["item"]
 
         if title_matches(item.get("question", ""), expected_title_contains):
             return rank
 
-        if rank >= max_rank:
-            break
-
     return 0
-
 
 def top_k_success(rank: int | None, k: int) -> bool:
     return rank is not None and 1 <= rank <= k

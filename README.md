@@ -275,11 +275,13 @@ Beklenen spesifik başlık çıkmasa bile, kullanıcının sorusuna cevap olabil
 
 33 sorguluk küçük ölçekli manuel karşılaştırma testinde elde edilen sonuçlar:
 
-| Sistem                           | Top-1 | Top-3  | Top-5  | MRR   |
-| -------------------------------- | ----- | ------ | ------ | ----- |
-| Bu prototip                      | 97.0% | 100.0% | 100.0% | 0.985 |
-| Diyanet araması - exact match    | 36.4% | 48.5%  | 57.6%  | 0.442 |
-| Diyanet araması - relevant match | 42.4% | 57.6%  | 69.7%  | 0.525 |
+| Sistem | Top-1 | Top-3 | Top-5 | MRR |
+|---|---:|---:|---:|---:|
+| Bu prototip v0.7 | 93.9% | 100.0% | 100.0% | 0.970 |
+| Diyanet araması - exact match | 36.4% | 48.5% | 57.6% | 0.442 |
+| Diyanet araması - relevant match | 42.4% | 57.6% | 69.7% | 0.525 |
+
+Not: v0.7 sürümünde sistem, hibrit aday getirme ve cross-encoder reranker mimarisiyle çalışmaktadır. Bu test küçük ölçeklidir ve tüm Diyanet veri tabanını temsil etmez. Amaç Diyanet’in yerine geçmek değil, günlük dilde sorulan sorularda kaynak bulma sürecini iyileştirebilecek bir arama yaklaşımını denemektir.
 
 ## Benchmark Notları
 

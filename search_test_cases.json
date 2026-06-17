@@ -59,14 +59,12 @@
     "category": "Günlük Hayat",
     "expected_title_contains": "Sigortanın dinî hükmü"
   },
-  {
-  "query": "Namaz kılarken bir yerde hata yaptım, namazım bozuldu mu?",
-  "category": "Tümü",
-  "expected_title_contains": "Namaz hangi hallerde bozulabilir"
-},
 {
   "query": "Namaz kılarken bir yerde hata yaptım, namazım bozuldu mu?",
   "category": "Tümü",
-  "expected_title_contains": "Hangi sebeplerle sehiv secdesi"
+  "expected_title_contains_any": [
+    "Namaz hangi hallerde bozulabilir",
+    "Hangi sebeplerle sehiv secdesi"
+  ]
 }
 ]

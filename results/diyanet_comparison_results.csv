@@ -15,7 +15,7 @@ Yolculukta arabada namaz kılınır mı?,Namaz,Ulaşım araçlarında farz veya 
 Diş fırçalamak orucu bozar mı?,Oruç,Diş fırçalamak orucu bozar mı,kolay,1,2,2,1.0,0.5,0.5,
 Orucu bilerek bozarsam ne olur?,Oruç,Orucu kasten bozmanın hükmü,günlük dil,1,0,0,1.0,0.0,0.0,
 İğne yaptırmak orucu bozar mı?,Oruç,Orucu bozan ve bozmayan muayene,günlük dil,1,1,1,1.0,1.0,1.0,
-Zekat kimlere verilir?,Zekat ve Sadaka,Zekât kimlere verilir,kolay,1,2,2,1.0,0.5,0.5,
+Zekat kimlere verilir?,Zekat ve Sadaka,Zekât kimlere verilir,kolay,2,2,2,0.5,0.5,0.5,
 Kardeşe zekat verilir mi?,Zekat ve Sadaka,Fakir kardeşe zekât verilebilir mi,günlük dil,1,1,1,1.0,1.0,1.0,
 Derneğe zekat verilir mi?,Zekat ve Sadaka,Sivil toplum kuruluşlarına zekât,günlük dil,2,0,1,0.5,0.0,1.0,
 Kurban eti nasıl dağıtılır?,Kurban,Kurban eti nasıl değerlendirilmelidir,günlük dil,1,4,4,1.0,0.25,0.25,

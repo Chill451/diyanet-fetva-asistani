@@ -149,7 +149,7 @@
   <h1>Diyanet Fetva Asistanı Demo</h1>
 
   <p class="subtitle">
-    v0.3 — Kategori destekli semantik fetva arama demosu.
+    v0.7 — Reranker destekli semantik fetva arama demosu.
   </p>
 
   <div class="warning">
@@ -175,117 +175,201 @@
   <div id="output"></div>
 
   <script>
-    let selectedCategory = "Tümü";
+  let selectedCategory = "Tümü";
 
-    function setQuestion(text) {
-      document.getElementById("questionInput").value = text;
+  function escapeHtml(text) {
+    if (text === null || text === undefined) {
+      return "";
     }
 
-    async function loadCategories() {
-      const container = document.getElementById("categoryContainer");
+    return String(text)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;");
+  }
 
-      try {
-        const response = await fetch("http://127.0.0.1:8000/categories");
-        const data = await response.json();
+  function setQuestion(text) {
+    document.getElementById("questionInput").value = text;
+  }
 
-        container.innerHTML = "";
+  async function loadCategories() {
+    const container = document.getElementById("categoryContainer");
 
-        data.categories.forEach((category) => {
-          const button = document.createElement("button");
-          button.textContent = category;
-          button.className = "category-btn";
+    try {
+      const response = await fetch("http://127.0.0.1:8000/categories");
+      const data = await response.json();
 
-          if (category === selectedCategory) {
-            button.classList.add("active");
-          }
+      container.innerHTML = "";
 
-          button.onclick = () => {
-            selectedCategory = category;
-            updateCategoryButtons();
-          };
+      data.categories.forEach((category) => {
+        const button = document.createElement("button");
+        button.textContent = category;
+        button.className = "category-btn";
 
-          container.appendChild(button);
-        });
-      } catch (error) {
-        container.innerHTML = "<div class='answer'>Kategoriler yüklenemedi. Backend çalışıyor mu?</div>";
-      }
-    }
-
-    function updateCategoryButtons() {
-      const buttons = document.querySelectorAll(".category-btn");
-
-      buttons.forEach((button) => {
-        if (button.textContent === selectedCategory) {
+        if (category === selectedCategory) {
           button.classList.add("active");
-        } else {
-          button.classList.remove("active");
         }
+
+        button.onclick = () => {
+          selectedCategory = category;
+          updateCategoryButtons();
+        };
+
+        container.appendChild(button);
       });
+    } catch (error) {
+      container.innerHTML =
+        "<div class='answer'>Kategoriler yüklenemedi. Backend çalışıyor mu?</div>";
+    }
+  }
+
+  function updateCategoryButtons() {
+    const buttons = document.querySelectorAll(".category-btn");
+
+    buttons.forEach((button) => {
+      if (button.textContent === selectedCategory) {
+        button.classList.add("active");
+      } else {
+        button.classList.remove("active");
+      }
+    });
+  }
+
+  async function askQuestion() {
+    const question = document.getElementById("questionInput").value.trim();
+    const output = document.getElementById("output");
+
+    if (!question) {
+      output.innerHTML = "<div class='answer'>Lütfen bir soru yaz.</div>";
+      return;
     }
 
-    async function askQuestion() {
-      const question = document.getElementById("questionInput").value.trim();
-      const output = document.getElementById("output");
+    output.innerHTML = "<div class='answer'>Aranıyor...</div>";
 
-      if (!question) {
-        output.innerHTML = "<div class='answer'>Lütfen bir soru yaz.</div>";
+    try {
+      const response = await fetch("http://127.0.0.1:8000/ask", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          question: question,
+          top_k: 3,
+          category: selectedCategory,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        output.innerHTML = `
+          <div class="answer">
+            Bir hata oluştu: ${escapeHtml(data.detail || "Bilinmeyen hata")}
+          </div>
+        `;
         return;
       }
 
-      output.innerHTML = "<div class='answer'>Aranıyor...</div>";
+      const answerText =
+        data.answer ||
+        data.message ||
+        "Bu sorgu için sistemden açıklama mesajı alınamadı.";
 
-      try {
-        const response = await fetch("http://127.0.0.1:8000/ask", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            question: question,
-            top_k: 3,
-            category: selectedCategory,
-          }),
-        });
+      const selectedCategoryText =
+        data.selected_category ||
+        data.category ||
+        selectedCategory ||
+        "Tümü";
 
-        const data = await response.json();
+      const searchMode =
+        data.search_mode ||
+        "standard search";
 
-        let html = `
+      const safetyNote =
+        data.safety_note ||
+        data.warning ||
+        data.official_redirect ||
+        "";
+
+      let html = `
+        <div class="answer">
+          <strong>Sonuç:</strong><br />
+          ${escapeHtml(answerText)}
+          <br /><br />
+          <span class="meta">Seçili kategori: ${escapeHtml(selectedCategoryText)}</span>
+          <br />
+          <span class="meta">Arama modu: ${escapeHtml(searchMode)}</span>
+          ${
+            safetyNote
+              ? `<br /><span class="meta">${escapeHtml(safetyNote)}</span>`
+              : ""
+          }
+        </div>
+      `;
+
+      const results = Array.isArray(data.results) ? data.results : [];
+
+      if (results.length === 0) {
+        html += `
           <div class="answer">
-            <strong>Sonuç:</strong><br />
-            ${data.answer}
-            <br /><br />
-            <span class="meta">Seçili kategori: ${data.selected_category}</span>
-            <br />
-            <span class="meta">Arama modu: ${data.search_mode || "standard search"}</span>
-            <br />
-            <span class="meta">${data.official_redirect}</span>
+            Gösterilecek kaynak sonucu bulunamadı.
           </div>
         `;
-
-        data.results.forEach((item, index) => {
-          html += `
-            <div class="result">
-              <span class="badge">${item.category || "Genel"}</span>
-              <h3>${index + 1}. ${item.question || "Başlık bulunamadı"}</h3>
-              <p>${item.snippet || "Cevap metni bulunamadı."}</p>
-              <p class="meta">Benzerlik skoru: ${item.score}</p>
-              <p class="meta">Tarih: ${item.date || "Belirtilmemiş"}</p>
-              <a href="${item.source_url}" target="_blank">Kaynağı aç</a>
-            </div>
-          `;
-        });
 
         output.innerHTML = html;
-      } catch (error) {
-        output.innerHTML = `
-          <div class="answer">
-            Bir hata oluştu. Backend çalışıyor mu kontrol et.
+        return;
+      }
+
+      results.forEach((item, index) => {
+        const category = item.category || "Genel";
+        const title = item.question || item.title || "Başlık bulunamadı";
+        const snippet = item.snippet || "Cevap metni bulunamadı.";
+        const score = item.score ?? item.confidence_score ?? "";
+        const date = item.date || "Belirtilmemiş";
+        const sourceUrl = item.source_url || item.url || "#";
+
+        html += `
+          <div class="result">
+            <span class="badge">${escapeHtml(category)}</span>
+            <h3>${index + 1}. ${escapeHtml(title)}</h3>
+            <p>${escapeHtml(snippet)}</p>
+            ${
+              score !== ""
+                ? `<p class="meta">Benzerlik skoru: ${escapeHtml(score)}</p>`
+                : ""
+            }
+            <p class="meta">Tarih: ${escapeHtml(date)}</p>
+            ${
+              sourceUrl !== "#"
+                ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">Kaynağı aç</a>`
+                : `<span class="meta">Kaynak linki bulunamadı.</span>`
+            }
           </div>
         `;
-      }
-    }
+      });
 
-    loadCategories();
-  </script>
+      output.innerHTML = html;
+    } catch (error) {
+      output.innerHTML = `
+        <div class="answer">
+          Bir hata oluştu. Backend çalışıyor mu kontrol et.
+        </div>
+      `;
+    }
+  }
+
+  document
+  .getElementById("questionInput")
+  .addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      askQuestion();
+    }
+  });
+
+  loadCategories();
+</script>
 </body>
 </html>
