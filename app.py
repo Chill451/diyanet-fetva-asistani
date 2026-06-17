@@ -201,8 +201,26 @@ def expand_query(query: str) -> str:
     if "leke" in normalized:
         additions.append("âdet geciktirici hap leke âdet hayız oruç tutabilir mi")
 
-    if "hata" in normalized and "namaz" in normalized:
-        additions.append("sehiv secdesi namazda hata yanılma unutma")
+    if "namaz" in normalized and (
+    "hata" in normalized
+    or "yanlis" in normalized
+    or "unut" in normalized
+    or "yanil" in normalized
+):
+        additions.append(
+            "sehiv secdesi namazda hata yanılma unutma "
+            "namaz hangi hallerde bozulabilir"
+        )
+
+    if "namaz" in normalized and (
+        "bozul" in normalized
+        or "bozuld" in normalized
+        or "bozar" in normalized
+        ):
+        additions.append(
+            "namaz hangi hallerde bozulabilir "
+            "sehiv secdesi namazı bozan haller"
+        )
 
     if "yanlis" in normalized and "namaz" in normalized:
         additions.append("sehiv secdesi namazda yanlış yapmak")
@@ -279,11 +297,62 @@ def exact_title_bonus(query: str) -> np.ndarray:
 
     return np.array(bonuses)
 
+def intent_bonus(query: str) -> np.ndarray:
+    normalized_query = normalize_for_search(query)
+    bonuses = np.zeros(len(fetvas))
+
+    for index, item in enumerate(fetvas):
+        title = normalize_for_search(item.get("question", ""))
+
+        # Namazda hata/yanılma/unutma niyeti
+        if "namaz" in normalized_query and (
+            "hata" in normalized_query
+            or "yanlis" in normalized_query
+            or "unut" in normalized_query
+            or "yanil" in normalized_query
+        ):
+            if "sehiv secdesi" in title:
+                bonuses[index] += 0.28
+
+            if "namaz hangi hallerde bozulabilir" in title:
+                bonuses[index] += 0.22
+
+        # Namaz bozuldu mu / namazı bozan haller niyeti
+        if "namaz" in normalized_query and (
+            "bozul" in normalized_query
+            or "bozuld" in normalized_query
+            or "bozar" in normalized_query
+        ):
+            if "namaz hangi hallerde bozulabilir" in title:
+                bonuses[index] += 0.32
+
+            if "sehiv secdesi" in title:
+                bonuses[index] += 0.18
+
+        # Kullanıcı kaza namazı sormuyorsa kaza başlıklarını hafif geriye it
+        if "namaz" in normalized_query and not any(
+            word in normalized_query
+            for word in ["kaza", "borc", "borcu", "ezan"]
+        ):
+            if "kaza namazi" in title:
+                bonuses[index] -= 0.22
+
+        # Kullanıcı abdest/özür sormuyorsa özür sahibi abdesti sonucunu hafif geriye it
+        if "namaz" in normalized_query and not any(
+            word in normalized_query
+            for word in ["abdest", "ozur", "ozür", "vakit"]
+        ):
+            if "ozur sahibi" in title:
+                bonuses[index] -= 0.18
+
+    return bonuses
+
 
 def hybrid_scores(query: str) -> np.ndarray:
     document_sem_scores, title_sem_scores = semantic_scores(query)
     document_lex_scores, title_lex_scores = tfidf_scores(query)
     title_bonus = exact_title_bonus(query)
+    rule_bonus = intent_bonus(query)
 
     return (
         (0.25 * document_sem_scores)
@@ -291,6 +360,7 @@ def hybrid_scores(query: str) -> np.ndarray:
         + (0.10 * document_lex_scores)
         + (0.20 * title_lex_scores)
         + title_bonus
+        + rule_bonus
     )
 
 

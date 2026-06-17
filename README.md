@@ -1,55 +1,340 @@
 # Diyanet Fetva Asistanı Demo
 
-Bu proje, Diyanet İşleri Başkanlığı Din İşleri Yüksek Kurulu tarafından yayımlanmış fetva sayfaları üzerinde çalışan basit bir kaynaklı arama demosudur.
+Bu proje, Diyanet İşleri Başkanlığı Din İşleri Yüksek Kurulu tarafından yayımlanmış fetva metinleri üzerinde çalışan, kaynaklı ve semantik arama odaklı bir fetva bulucu prototipidir.
 
-Projenin amacı fetva üretmek değildir. Sistem yalnızca daha önce yayımlanmış kaynaklar arasında arama yapar ve ilgili bağlantıları kullanıcıya gösterir.
+Projenin amacı fetva üretmek değildir. Sistem yeni dinî hüküm vermez, yorum yapmaz ve Diyanet adına cevap üretmez. Yalnızca daha önce yayımlanmış fetva metinleri arasında arama yapar, en alakalı kaynakları sıralar ve kullanıcıyı ilgili resmî kaynağa yönlendirir.
+
+## Projenin Amacı
+
+Dinî konularda kullanıcılar çoğu zaman resmî fetva başlıklarını veya klasik fıkhî terimleri bilmeden günlük dille soru sorar.
+
+Örneğin kullanıcı şöyle sorabilir:
+
+```text
+Namaz kılarken bir yerde hata yaptım, namazım bozuldu mu?
+```
+
+Ama Diyanet’te bununla ilgili fetvanın başlığı çok daha farklı olabilir:
+
+```text
+Sehiv secdesi hangi durumlarda yapılır?
+```
+
+Bu yüzden kullanıcı ne demek istediğini günlük dille anlatsa bile, sistemin ilgili fetvayı bulabilmesi gerekir.
+
+Bu proje, kullanıcıların günlük dilde sorduğu sorular ile Diyanet fetva başlıkları arasındaki anlam ilişkisini daha iyi yakalamayı amaçlar.
+
+## Önemli Uyarı
+
+Bu proje resmî bir Diyanet uygulaması değildir.
+
+Bu sistem:
+
+* Yeni fetva üretmez.
+* Dinî hüküm vermez.
+* Diyanet adına cevap oluşturmaz.
+* Kaynakta olmayan bilgiyi cevap olarak sunmaz.
+* Kişisel, karmaşık veya özel durumlarda kullanıcıyı resmî fetva hizmetlerine yönlendirmeyi esas alır.
+
+Kişisel ve özel meselelerde Diyanet’in resmî fetva hizmetlerine başvurulmalıdır.
 
 ## Özellikler
 
-- Günlük hayatta sık sorulan fetvalar için kaynaklı arama
-- FastAPI tabanlı backend
-- Basit HTML/CSS/JavaScript arayüz
-- TF-IDF ile benzerlik tabanlı arama
-- Kaynak bağlantısı gösterimi
-- Basit prompt injection uyarısı
+* Kategori destekli fetva arama
+* Türkçe karakter ve kelime normalizasyonu
+* Semantik arama
+* Başlık ağırlıklı sıralama
+* Günlük dil ile resmî fetva dili arasında sorgu genişletme
+* Kaynak linki gösterimi
+* Benchmark / arama kalite testi
+* Diyanet arama kutusu ile manuel karşılaştırma benchmark’ı
+* LLM’siz, daha güvenli kaynak bulma yaklaşımı
+
+## Neden LLM Kullanılmadı?
+
+Bu projede generative LLM kullanılmamıştır.
+
+Bunun nedeni, dinî konularda üretici yapay zekâların kaynakta olmayan hüküm çıkarma, yanlış özetleme veya kullanıcı tarafından manipüle edilme riskinin bulunmasıdır.
+
+Bunun yerine proje, LLM’siz bir semantik arama yaklaşımı kullanır. Kullanılan model yeni cevap üretmez; yalnızca kullanıcı sorusu ile kayıtlı fetva metinleri arasındaki anlam yakınlığını hesaplar.
+
+Bu nedenle proje şu şekilde konumlandırılmıştır:
+
+```text
+Fetva veren chatbot değil,
+Diyanet kaynaklı semantik fetva arama sistemi.
+```
+
+## Kullanılan Teknolojiler
+
+* Python
+* FastAPI
+* HTML / CSS / JavaScript
+* scikit-learn
+* sentence-transformers
+* NumPy
+* BeautifulSoup
+* Requests
+
+## Proje Yapısı
+
+```text
+diyanet-fetva-asistani/
+│
+├── app.py
+├── fetch_fetvas.py
+├── compare_with_diyanet.py
+├── evaluate_search.py
+├── fetva_urls.txt
+├── search_test_cases.json
+├── diyanet_comparison_benchmark.csv
+├── requirements.txt
+│
+├── data/
+│   └── fetvas.json
+│
+├── results/
+│   └── diyanet_comparison_results.csv
+│
+└── static/
+    └── index.html
+```
 
 ## Kurulum
 
+Önce sanal ortam oluşturun:
+
 ```powershell
 py -3.12 -m venv .venv
+```
+
+Sanal ortamı aktif edin:
+
+```powershell
 .\.venv\Scripts\Activate.ps1
+```
+
+Gerekli paketleri kurun:
+
+```powershell
 python -m pip install -r requirements.txt
-Veri Setini Oluşturma
+```
+
+## Veri Setini Oluşturma
+
+`fetva_urls.txt` dosyasında kategori, başlık ve kaynak URL bilgileri bulunur.
+
+Format:
+
+```text
+Kategori | Başlık | URL
+```
+
+Fetva verilerini çekmek için:
+
+```powershell
 python fetch_fetvas.py
+```
 
-Bu komut fetva_urls.txt dosyasındaki kaynakları okuyarak data/fetvas.json dosyasını oluşturur.
+Bu komut `data/fetvas.json` dosyasını oluşturur.
 
-Çalıştırma
+## Uygulamayı Çalıştırma
 
-Backend'i başlatmak için:
+Backend’i başlatmak için:
 
+```powershell
 uvicorn app:app --reload --host 127.0.0.1 --port 8000
+```
 
-Ardından arayüzü açmak için:
+Ardından tarayıcıdan açın:
 
+```text
 http://127.0.0.1:8000
+```
 
-Live Server ile kullanılıyorsa frontend http://127.0.0.1:5500 üzerinden, backend ise http://127.0.0.1:8000 üzerinden çalışır.
+Alternatif olarak frontend VS Code Live Server ile açılırsa backend şu adreste çalışmalıdır:
 
-Önemli Not
+```text
+http://127.0.0.1:8000
+```
 
-Bu proje resmî bir Diyanet uygulaması değildir. Dinî hüküm üretmez, yeni fetva vermez ve kişisel durumlar için bağlayıcı cevap sunmaz.
+## API Endpointleri
 
-Kişisel, karmaşık veya özel durum içeren meselelerde Diyanet’in resmî fetva hizmetlerine başvurulmalıdır.
+### Sağlık Kontrolü
 
-Proje Durumu
+```text
+GET /health
+```
 
-Bu repo eğitim ve prototip amaçlı geliştirilmiştir.
+Sistem durumu, fetva sayısı, kategori listesi ve arama modu hakkında bilgi verir.
+
+### Kategoriler
+
+```text
+GET /categories
+```
+
+Veri setindeki kategorileri döndürür.
+
+### Arama
+
+```text
+POST /ask
+```
+
+Örnek istek:
+
+```json
+{
+  "question": "Kaş yaptırmak günah mı?",
+  "category": "Giyim ve Estetik",
+  "top_k": 3
+}
+```
+
+## Arama Yaklaşımı
+
+Sistem hibrit bir arama yaklaşımı kullanır:
+
+* Başlık tabanlı semantik benzerlik
+* Cevap metni tabanlı semantik benzerlik
+* Başlık tabanlı TF-IDF benzerliği
+* Cevap metni tabanlı TF-IDF benzerliği
+* Türkçe normalizasyon
+* Alan özelinde sorgu genişletme
+
+Amaç, kullanıcının günlük dilde yazdığı soruyu Diyanet’in resmî fetva başlıklarıyla daha iyi eşleştirmektir.
+
+Örnek eşleştirmeler:
+
+```text
+rüyada boşalmak → ihtilam
+yıkanmak → gusül
+hata yapmak + namaz → sehiv secdesi
+bilerek bozmak + oruç → orucu kasten bozmak
+dernek → sivil toplum kuruluşu
+kaş yaptırmak → kaş kontürü / microblading
+```
+
+## Arama Kalite Testi
+
+Proje içinde `evaluate_search.py` adlı bir test script’i bulunur.
+
+Çalıştırmak için:
+
+```powershell
+python evaluate_search.py
+```
+
+Bu script, `search_test_cases.json` içindeki test sorgularını çalıştırır ve beklenen fetvanın kaçıncı sırada geldiğini ölçer.
+
+Örnek metrikler:
+
+* Top-1 başarı
+* Top-3 başarı
+* Top-5 başarı
+* MRR
+
+## Diyanet Araması ile Karşılaştırma
+
+Proje kapsamında Diyanet arama kutusu ile manuel bir benchmark hazırlanmıştır.
+
+Karşılaştırma dosyası:
+
+```text
+diyanet_comparison_benchmark.csv
+```
+
+Sonuç üretmek için:
+
+```powershell
+python compare_with_diyanet.py
+```
+
+Script şu dosyayı oluşturur:
+
+```text
+results/diyanet_comparison_results.csv
+```
+
+Karşılaştırmada üç farklı ölçüm yapılır:
+
+### 1. Bizim Sistem
+
+Prototipin beklenen fetvayı kaçıncı sırada getirdiği ölçülür.
+
+### 2. Diyanet Araması - Exact Match
+
+Diyanet aramasında beklenen spesifik fetva başlığının kaçıncı sırada çıktığı ölçülür.
+
+### 3. Diyanet Araması - Relevant Match
+
+Beklenen spesifik başlık çıkmasa bile, kullanıcının sorusuna cevap olabilecek alakalı ilk sonucun kaçıncı sırada çıktığı ölçülür.
+
+## Benchmark Sonuçları
+
+33 sorguluk küçük ölçekli manuel karşılaştırma testinde elde edilen sonuçlar:
+
+| Sistem                           | Top-1 | Top-3  | Top-5  | MRR   |
+| -------------------------------- | ----- | ------ | ------ | ----- |
+| Bu prototip                      | 97.0% | 100.0% | 100.0% | 0.985 |
+| Diyanet araması - exact match    | 36.4% | 48.5%  | 57.6%  | 0.442 |
+| Diyanet araması - relevant match | 42.4% | 57.6%  | 69.7%  | 0.525 |
+
+## Benchmark Notları
+
+Bu benchmark sınırlı ve küçük ölçeklidir.
+
+Dikkat edilmesi gereken noktalar:
+
+* Test yalnızca projeye eklenen fetvalar üzerinden yapılmıştır.
+* Diyanet araması manuel olarak değerlendirilmiştir.
+* Sonuçlar tüm Diyanet veri tabanını temsil etmez.
+* Test sorguları özellikle günlük dilde hazırlanmıştır.
+* Amaç Diyanet’in yerine geçmek değil, semantik aramanın kaynak bulma sürecine katkısını göstermektir.
+
+Bu nedenle sonuçlar şu şekilde yorumlanmalıdır:
+
+```text
+Bu prototip, küçük bir veri setinde ve günlük dil sorgularında,
+beklenen Diyanet fetva kaynağını daha üst sıralarda bulmayı hedefleyen
+bir semantik arama denemesidir.
+```
+
+## Güvenlik ve Etik Yaklaşım
+
+Bu proje özellikle güvenli kullanım sınırları dikkate alınarak tasarlanmıştır.
+
+Temel ilkeler:
+
+* Sistem fetva üretmez.
+* Sistem yalnızca kaynaklı sonuç gösterir.
+* Kullanıcıya resmî kaynak bağlantısı verilir.
+* Kaynakta olmayan bilgiler cevap olarak oluşturulmaz.
+* Karmaşık ve kişisel konularda resmî fetva hizmetlerine yönlendirme yapılır.
+* Generative LLM kullanılmadığı için hallucination riski azaltılmıştır.
+
+## Geliştirme Durumu
+
+Mevcut sürümde:
+
+* Kategori destekli arama tamamlandı.
+* Semantik arama eklendi.
+* Genişletilmiş günlük hayat fetva veri seti oluşturuldu.
+* Arama kalite testi eklendi.
+* Diyanet araması ile manuel benchmark eklendi.
 
 Planlanan geliştirmeler:
 
-Kategori desteği
-Daha geniş fetva veri seti
-Daha iyi Türkçe arama
-Kaynaklı özetleme
-Prompt injection testleri
+* Daha büyük fetva veri seti
+* Daha gelişmiş kategori ve alt kategori sistemi
+* Sonuçlarda “ana kaynak” paneli
+* Arama sonuçlarında güven skoru açıklaması
+* Daha kapsamlı tarafsız test seti
+* Arayüz iyileştirmeleri
+
+## Lisans ve Kullanım Notu
+
+Bu proje eğitim ve prototip amacıyla geliştirilmiştir.
+
+Diyanet’e ait metinler ve kaynak bağlantıları ilgili kurumun yayımladığı içeriklerden alınmıştır. Bu proje resmî bir kurum uygulaması değildir.
