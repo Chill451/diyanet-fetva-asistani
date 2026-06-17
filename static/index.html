@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Diyanet Fetva Asistanı Demo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 900px;
+      margin: 40px auto;
+      padding: 0 16px;
+      background: #f7f7f7;
+      color: #222;
+    }
+
+    h1 {
+      margin-bottom: 8px;
+    }
+
+    .warning {
+      background: #fff3cd;
+      border: 1px solid #ffe08a;
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    input {
+      flex: 1;
+      padding: 12px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      padding: 12px 18px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      background: #0b6b4f;
+      color: white;
+    }
+
+    button:hover {
+      background: #09553f;
+    }
+
+    .answer {
+      background: white;
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      border: 1px solid #ddd;
+    }
+
+    .result {
+      background: white;
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      border: 1px solid #ddd;
+    }
+
+    .result h3 {
+      margin-top: 0;
+    }
+
+    .meta {
+      font-size: 14px;
+      color: #666;
+    }
+
+    a {
+      color: #0b6b4f;
+      font-weight: bold;
+    }
+
+    .examples {
+      margin-bottom: 16px;
+    }
+
+    .example-btn {
+      background: #e9ecef;
+      color: #222;
+      margin: 4px;
+      padding: 8px 10px;
+      font-size: 14px;
+    }
+
+    .example-btn:hover {
+      background: #d8dce0;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Diyanet Fetva Asistanı Demo</h1>
+
+  <div class="warning">
+    Bu demo yeni fetva üretmez. Yalnızca yerel veri setine eklenmiş Diyanet fetvaları arasında
+    kaynaklı arama yapar. Kişisel ve karmaşık meselelerde resmî fetva hizmetlerine başvurulmalıdır.
+  </div>
+
+  <div class="examples">
+    <button class="example-btn" onclick="setQuestion('Gusül abdesti nasıl alınır?')">Gusül</button>
+    <button class="example-btn" onclick="setQuestion('Dövme abdeste engel mi?')">Dövme</button>
+    <button class="example-btn" onclick="setQuestion('Karşı cinse dokunmak abdesti bozar mı?')">Abdest</button>
+    <button class="example-btn" onclick="setQuestion('Vadeli mevduat caiz mi?')">Vadeli mevduat</button>
+    <button class="example-btn" onclick="setQuestion('Nişanlıyken dini nikah kıymak uygun mu?')">Dini nikah</button>
+  </div>
+
+  <div class="search-box">
+    <input id="questionInput" placeholder="Sorunu yaz: örn. Gusül hangi durumlarda gerekir?" />
+    <button onclick="askQuestion()">Ara</button>
+  </div>
+
+  <div id="output"></div>
+
+  <script>
+    function setQuestion(text) {
+      document.getElementById("questionInput").value = text;
+    }
+
+    async function askQuestion() {
+      const question = document.getElementById("questionInput").value.trim();
+      const output = document.getElementById("output");
+
+      if (!question) {
+        output.innerHTML = "<div class='answer'>Lütfen bir soru yaz.</div>";
+        return;
+      }
+
+      output.innerHTML = "<div class='answer'>Aranıyor...</div>";
+
+      try {
+        const response = await fetch("http://127.0.0.1:8000/ask", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+  question: question,
+  top_k: 3,
+}),
+        });
+
+        const data = await response.json();
+
+        let html = `
+          <div class="answer">
+            <strong>Sonuç:</strong><br />
+            ${data.answer}
+            <br /><br />
+            <span class="meta">${data.official_redirect}</span>
+          </div>
+        `;
+
+        data.results.forEach((item, index) => {
+          html += `
+            <div class="result">
+              <h3>${index + 1}. ${item.question || "Başlık bulunamadı"}</h3>
+              <p>${item.snippet || "Cevap metni bulunamadı."}</p>
+              <p class="meta">Benzerlik skoru: ${item.score}</p>
+              <p class="meta">Tarih: ${item.date || "Belirtilmemiş"}</p>
+              <a href="${item.source_url}" target="_blank">Kaynağı aç</a>
+            </div>
+          `;
+        });
+
+        output.innerHTML = html;
+      } catch (error) {
+        output.innerHTML = `
+          <div class="answer">
+            Bir hata oluştu. Backend çalışıyor mu kontrol et.
+          </div>
+        `;
+      }
+    }
+  </script>
+</body>
+</html>
