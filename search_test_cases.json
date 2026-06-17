@@ -1,0 +1,62 @@
+[
+  {
+    "query": "Gusül hangi durumlarda gerekir?",
+    "category": "Temizlik",
+    "expected_title_contains": "Gusül boy abdesti"
+  },
+  {
+    "query": "Rüyada boşalınca yıkanmak gerekir mi?",
+    "category": "Temizlik",
+    "expected_title_contains": "İhtilam olmak guslü gerektirir mi"
+  },
+  {
+    "query": "Abdest nasıl alınır?",
+    "category": "Temizlik",
+    "expected_title_contains": "Abdest nedir ve nasıl alınır"
+  },
+  {
+    "query": "Su yoksa abdest yerine ne yapılır?",
+    "category": "Temizlik",
+    "expected_title_contains": "Teyemmüm nedir"
+  },
+  {
+    "query": "Kadına dokunmak abdesti bozar mı?",
+    "category": "Temizlik",
+    "expected_title_contains": "Karşı cinse dokunmak"
+  },
+  {
+    "query": "Dövme yaptırmak günah mı?",
+    "category": "Giyim ve Estetik",
+    "expected_title_contains": "Dövme yaptırmak caiz midir"
+  },
+  {
+    "query": "Dövme namaza engel mi?",
+    "category": "Giyim ve Estetik",
+    "expected_title_contains": "Bedeninde dövme bulunan kişinin namazı"
+  },
+  {
+    "query": "Kaş yaptırmak günah mı?",
+    "category": "Giyim ve Estetik",
+    "expected_title_contains": "Kaş uygulaması"
+  },
+  {
+    "query": "Nişanlıyken dini nikah kıymak uygun mu?",
+    "category": "Aile",
+    "expected_title_contains": "Nişanlıların rahat görüşebilmek"
+  },
+  {
+    "query": "Bankaya para koyup faiz almak caiz mi?",
+    "category": "Ticaret ve Finans",
+    "expected_title_contains": "Bankaların vadeli mevduat"
+  },
+  {
+    "query": "Krediye kefil olmak caiz mi?",
+    "category": "Ticaret ve Finans",
+    "expected_title_contains": "Faizli kredi almak isteyen kişiye kefil"
+  },
+  {
+    "query": "Sigorta caiz mi?",
+    "category": "Günlük Hayat",
+    "expected_title_contains": "Sigortanın dinî hükmü"
+  }
+]
