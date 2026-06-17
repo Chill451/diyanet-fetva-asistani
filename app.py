@@ -15,7 +15,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 
 DATA_FILE = Path("data/fetvas.json")
-APP_VERSION = "0.8.0"
+APP_VERSION = "1.0.0"
 SEARCH_MODE = "hybrid retrieval + cross-encoder reranker"
 
 # Türkçe için multilingual model kullanıyoruz.

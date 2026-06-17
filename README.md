@@ -2,6 +2,8 @@
 
 Bu proje, Diyanet İşleri Başkanlığı Din İşleri Yüksek Kurulu tarafından yayımlanmış fetva metinleri üzerinde çalışan, kaynaklı ve semantik arama odaklı bir fetva bulucu prototipidir.
 
+**Durum:** v1.0.0 final prototip. Bu sürüm, projeyi fetva üreten chatbot’a çevirmeden kaynaklı semantik arama sistemi olarak tamamlar.
+
 Projenin amacı fetva üretmek değildir. Sistem yeni dinî hüküm vermez, yorum yapmaz ve Diyanet adına cevap üretmez. Yalnızca daha önce yayımlanmış fetva metinleri arasında arama yapar, en alakalı kaynakları sıralar ve kullanıcıyı ilgili resmî kaynağa yönlendirir.
 
 ## Projenin Amacı
@@ -106,7 +108,7 @@ diyanet-fetva-asistani/
 Önce sanal ortam oluşturun:
 
 ```powershell
-py -3.12 -m venv .venv
+python -m venv .venv
 ```
 
 Sanal ortamı aktif edin:
@@ -279,11 +281,11 @@ Beklenen spesifik başlık çıkmasa bile, kullanıcının sorusuna cevap olabil
 
 | Sistem | Top-1 | Top-3 | Top-5 | MRR |
 |---|---:|---:|---:|---:|
-| Bu prototip v0.7 | 93.9% | 100.0% | 100.0% | 0.970 |
+| Reranker pipeline | 93.9% | 100.0% | 100.0% | 0.970 |
 | Diyanet araması - exact match | 36.4% | 48.5% | 57.6% | 0.442 |
 | Diyanet araması - relevant match | 42.4% | 57.6% | 69.7% | 0.525 |
 
-Not: v0.7 sürümünde sistem, hibrit aday getirme ve cross-encoder reranker mimarisiyle çalışmaktadır. Bu test küçük ölçeklidir ve tüm Diyanet veri tabanını temsil etmez. Amaç Diyanet’in yerine geçmek değil, günlük dilde sorulan sorularda kaynak bulma sürecini iyileştirebilecek bir arama yaklaşımını denemektir.
+Not: Bu ölçüm, v1.0.0 sürümünde korunan hibrit aday getirme ve cross-encoder reranker mimarisi içindir. Test küçük ölçeklidir ve tüm Diyanet veri tabanını temsil etmez. Amaç Diyanet’in yerine geçmek değil, günlük dilde sorulan sorularda kaynak bulma sürecini iyileştirebilecek bir arama yaklaşımını denemektir.
 
 ## v0.8 Geliştirme Notu
 
@@ -300,6 +302,12 @@ Yapay zekaya fetva sordurmak caiz mi?
 ```
 
 Bu değişiklik, projenin “fetva üreten chatbot” yerine kaynaklı semantik arama sistemi olarak kalmasını güçlendiren bir güvenlik ve kalite kontrolüdür.
+
+## v1.0.0 Final Notu
+
+v1.0.0 bu prototipin kapanış sürümüdür. Bu sürümde proje; semantik retrieval, cross-encoder reranking, kategori filtresi, kaynak linkli sonuç gösterimi, küçük ölçekli benchmark ve no-result güvenlik testleriyle tamamlanmış bir portfolyo çalışması olarak sabitlenmiştir.
+
+Bu sürümden sonra önerilen yön, aynı mimariyi başka kaynaklı arama alanlarına taşımaktır. Dinî hüküm üretimi, LLM tabanlı fetva cevabı veya agent mantığı bu projenin kapsamı dışında bırakılmıştır.
 
 ## Benchmark Notları
 
@@ -336,7 +344,7 @@ Temel ilkeler:
 
 ## Geliştirme Durumu
 
-Mevcut sürümde:
+v1.0.0 final prototipte:
 
 * Kategori destekli arama tamamlandı.
 * Semantik arama eklendi.
@@ -346,14 +354,7 @@ Mevcut sürümde:
 * Negatif / no-result arama testi eklendi.
 * Diyanet araması ile manuel benchmark eklendi.
 
-Planlanan geliştirmeler:
-
-* Daha büyük fetva veri seti
-* Daha gelişmiş kategori ve alt kategori sistemi
-* Sonuçlarda “ana kaynak” paneli
-* Arama sonuçlarında güven skoru açıklaması
-* Daha kapsamlı tarafsız test seti
-* Arayüz iyileştirmeleri
+Bu repo artık final prototip olarak bırakılmıştır. Gelecekte devam edilecekse yeni çalışma, bu prototipin üstüne küçük düzeltme eklemek yerine ayrı bir ürün yönüyle ele alınmalıdır.
 
 ## Lisans ve Kullanım Notu
 
