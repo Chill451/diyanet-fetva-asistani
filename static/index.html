@@ -8,7 +8,7 @@
   <style>
     body {
       font-family: Arial, sans-serif;
-      max-width: 900px;
+      max-width: 950px;
       margin: 40px auto;
       padding: 0 16px;
       background: #f7f7f7;
@@ -17,6 +17,12 @@
 
     h1 {
       margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #555;
+      margin-bottom: 20px;
+      line-height: 1.5;
     }
 
     .warning {
@@ -31,7 +37,7 @@
     .search-box {
       display: flex;
       gap: 8px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
 
     input {
@@ -56,34 +62,27 @@
       background: #09553f;
     }
 
-    .answer {
-      background: white;
-      padding: 16px;
-      border-radius: 8px;
-      margin-bottom: 16px;
-      border: 1px solid #ddd;
+    .categories {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
     }
 
-    .result {
-      background: white;
-      padding: 16px;
-      border-radius: 8px;
-      margin-bottom: 14px;
-      border: 1px solid #ddd;
-    }
-
-    .result h3 {
-      margin-top: 0;
-    }
-
-    .meta {
+    .category-btn {
+      background: #e9ecef;
+      color: #222;
+      padding: 8px 12px;
       font-size: 14px;
-      color: #666;
     }
 
-    a {
-      color: #0b6b4f;
-      font-weight: bold;
+    .category-btn:hover {
+      background: #d8dce0;
+    }
+
+    .category-btn.active {
+      background: #0b6b4f;
+      color: white;
     }
 
     .examples {
@@ -101,16 +100,64 @@
     .example-btn:hover {
       background: #d8dce0;
     }
+
+    .answer {
+      background: white;
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      border: 1px solid #ddd;
+      line-height: 1.5;
+    }
+
+    .result {
+      background: white;
+      padding: 16px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      border: 1px solid #ddd;
+      line-height: 1.5;
+    }
+
+    .result h3 {
+      margin-top: 8px;
+    }
+
+    .meta {
+      font-size: 14px;
+      color: #666;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #e7f3ee;
+      color: #0b6b4f;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    a {
+      color: #0b6b4f;
+      font-weight: bold;
+    }
   </style>
 </head>
 
 <body>
   <h1>Diyanet Fetva Asistanı Demo</h1>
 
+  <p class="subtitle">
+    v0.2 — Kategori destekli kaynaklı fetva arama demosu.
+  </p>
+
   <div class="warning">
     Bu demo yeni fetva üretmez. Yalnızca yerel veri setine eklenmiş Diyanet fetvaları arasında
     kaynaklı arama yapar. Kişisel ve karmaşık meselelerde resmî fetva hizmetlerine başvurulmalıdır.
   </div>
+
+  <div id="categoryContainer" class="categories"></div>
 
   <div class="examples">
     <button class="example-btn" onclick="setQuestion('Gusül abdesti nasıl alınır?')">Gusül</button>
@@ -128,8 +175,52 @@
   <div id="output"></div>
 
   <script>
+    let selectedCategory = "Tümü";
+
     function setQuestion(text) {
       document.getElementById("questionInput").value = text;
+    }
+
+    async function loadCategories() {
+      const container = document.getElementById("categoryContainer");
+
+      try {
+        const response = await fetch("http://127.0.0.1:8000/categories");
+        const data = await response.json();
+
+        container.innerHTML = "";
+
+        data.categories.forEach((category) => {
+          const button = document.createElement("button");
+          button.textContent = category;
+          button.className = "category-btn";
+
+          if (category === selectedCategory) {
+            button.classList.add("active");
+          }
+
+          button.onclick = () => {
+            selectedCategory = category;
+            updateCategoryButtons();
+          };
+
+          container.appendChild(button);
+        });
+      } catch (error) {
+        container.innerHTML = "<div class='answer'>Kategoriler yüklenemedi. Backend çalışıyor mu?</div>";
+      }
+    }
+
+    function updateCategoryButtons() {
+      const buttons = document.querySelectorAll(".category-btn");
+
+      buttons.forEach((button) => {
+        if (button.textContent === selectedCategory) {
+          button.classList.add("active");
+        } else {
+          button.classList.remove("active");
+        }
+      });
     }
 
     async function askQuestion() {
@@ -150,9 +241,10 @@
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-  question: question,
-  top_k: 3,
-}),
+            question: question,
+            top_k: 3,
+            category: selectedCategory,
+          }),
         });
 
         const data = await response.json();
@@ -162,6 +254,8 @@
             <strong>Sonuç:</strong><br />
             ${data.answer}
             <br /><br />
+            <span class="meta">Seçili kategori: ${data.selected_category}</span>
+            <br />
             <span class="meta">${data.official_redirect}</span>
           </div>
         `;
@@ -169,6 +263,7 @@
         data.results.forEach((item, index) => {
           html += `
             <div class="result">
+              <span class="badge">${item.category || "Genel"}</span>
               <h3>${index + 1}. ${item.question || "Başlık bulunamadı"}</h3>
               <p>${item.snippet || "Cevap metni bulunamadı."}</p>
               <p class="meta">Benzerlik skoru: ${item.score}</p>
@@ -187,6 +282,8 @@
         `;
       }
     }
+
+    loadCategories();
   </script>
 </body>
 </html>

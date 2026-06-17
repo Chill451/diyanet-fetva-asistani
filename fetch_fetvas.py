@@ -27,28 +27,32 @@ def read_fetva_sources() -> list[dict]:
         if not line or line.startswith("#"):
             continue
 
-        if "|" in line:
-            title, url = line.split("|", 1)
-            sources.append(
-                {
-                    "manual_title": title.strip(),
-                    "url": url.strip(),
-                }
-            )
+        parts = [part.strip() for part in line.split("|")]
+
+        if len(parts) == 3:
+            category, title, url = parts
+        elif len(parts) == 2:
+            category = "Genel"
+            title, url = parts
         else:
-            sources.append(
-                {
-                    "manual_title": "",
-                    "url": line,
-                }
-            )
+            category = "Genel"
+            title = ""
+            url = line
+
+        sources.append(
+            {
+                "category": category,
+                "manual_title": title,
+                "url": url,
+            }
+        )
 
     return sources
 
 
 def fetch_page(url: str) -> str:
     headers = {
-        "User-Agent": "DiyanetFetvaAsistaniDemo/0.1 educational-project"
+        "User-Agent": "DiyanetFetvaAsistaniDemo/0.2 educational-project"
     }
 
     response = requests.get(url, headers=headers, timeout=25)
@@ -107,11 +111,13 @@ def extract_answer_from_page(html: str) -> tuple[str, str]:
 def extract_fetva(source: dict) -> dict:
     url = source["url"]
     manual_title = source["manual_title"]
+    category = source["category"]
 
     html = fetch_page(url)
     answer, date = extract_answer_from_page(html)
 
     return {
+        "category": category,
         "url": url,
         "title": manual_title,
         "question": manual_title,
@@ -125,7 +131,7 @@ def main():
     results = []
 
     for source in sources:
-        print(f"Çekiliyor: {source['manual_title']}")
+        print(f"Çekiliyor: [{source['category']}] {source['manual_title']}")
 
         try:
             item = extract_fetva(source)
