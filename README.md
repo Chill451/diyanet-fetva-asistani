@@ -1,0 +1,5 @@
+- Projenin amacı
+- Fetva üretmediği, sadece kaynaklı arama yaptığı
+- Kurulum adımları
+- Kullanım
+- Güvenlik/etik not
