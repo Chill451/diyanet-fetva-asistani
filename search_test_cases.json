@@ -66,5 +66,30 @@
     "Namaz hangi hallerde bozulabilir",
     "Hangi sebeplerle sehiv secdesi"
   ]
+},
+{
+  "query": "Kripto para almak caiz mi?",
+  "category": "Tümü",
+  "expected_no_result": true
+},
+{
+  "query": "Borsa caiz mi?",
+  "category": "Tümü",
+  "expected_no_result": true
+},
+{
+  "query": "Müzik dinlemek haram mı?",
+  "category": "Tümü",
+  "expected_no_result": true
+},
+{
+  "query": "Sigara içmek haram mı?",
+  "category": "Tümü",
+  "expected_no_result": true
+},
+{
+  "query": "Yapay zekaya fetva sordurmak caiz mi?",
+  "category": "Tümü",
+  "expected_no_result": true
 }
 ]

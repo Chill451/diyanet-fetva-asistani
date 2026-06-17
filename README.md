@@ -1,4 +1,4 @@
-# Diyanet Fetva Asistanı Demo
+# Diyanet Kaynaklı Fetva Arama Demo
 
 Bu proje, Diyanet İşleri Başkanlığı Din İşleri Yüksek Kurulu tarafından yayımlanmış fetva metinleri üzerinde çalışan, kaynaklı ve semantik arama odaklı bir fetva bulucu prototipidir.
 
@@ -47,6 +47,7 @@ Kişisel ve özel meselelerde Diyanet’in resmî fetva hizmetlerine başvurulma
 * Günlük dil ile resmî fetva dili arasında sorgu genişletme
 * Kaynak linki gösterimi
 * Benchmark / arama kalite testi
+* Veri seti dışı sorgular için no-result testi
 * Diyanet arama kutusu ile manuel karşılaştırma benchmark’ı
 * LLM’siz, daha güvenli kaynak bulma yaklaşımı
 
@@ -200,6 +201,7 @@ Sistem hibrit bir arama yaklaşımı kullanır:
 * Cevap metni tabanlı semantik benzerlik
 * Başlık tabanlı TF-IDF benzerliği
 * Cevap metni tabanlı TF-IDF benzerliği
+* Cross-encoder reranker ile adayları yeniden sıralama
 * Türkçe normalizasyon
 * Alan özelinde sorgu genişletme
 
@@ -283,6 +285,22 @@ Beklenen spesifik başlık çıkmasa bile, kullanıcının sorusuna cevap olabil
 
 Not: v0.7 sürümünde sistem, hibrit aday getirme ve cross-encoder reranker mimarisiyle çalışmaktadır. Bu test küçük ölçeklidir ve tüm Diyanet veri tabanını temsil etmez. Amaç Diyanet’in yerine geçmek değil, günlük dilde sorulan sorularda kaynak bulma sürecini iyileştirebilecek bir arama yaklaşımını denemektir.
 
+## v0.8 Geliştirme Notu
+
+v0.8 ile arama kalite testlerine negatif / veri seti dışı sorgu desteği eklenmiştir. Bu testlerde beklenen davranış, sistemin güvenilir kaynak bulamadığında alakasız fetva göstermemesi ve kullanıcıya yeni hüküm üretmeden kaynak bulunamadığını söylemesidir.
+
+Örnek negatif test konuları:
+
+```text
+Kripto para almak caiz mi?
+Borsa caiz mi?
+Müzik dinlemek haram mı?
+Sigara içmek haram mı?
+Yapay zekaya fetva sordurmak caiz mi?
+```
+
+Bu değişiklik, projenin “fetva üreten chatbot” yerine kaynaklı semantik arama sistemi olarak kalmasını güçlendiren bir güvenlik ve kalite kontrolüdür.
+
 ## Benchmark Notları
 
 Bu benchmark sınırlı ve küçük ölçeklidir.
@@ -322,8 +340,10 @@ Mevcut sürümde:
 
 * Kategori destekli arama tamamlandı.
 * Semantik arama eklendi.
+* Cross-encoder reranker pipeline’ı eklendi.
 * Genişletilmiş günlük hayat fetva veri seti oluşturuldu.
 * Arama kalite testi eklendi.
+* Negatif / no-result arama testi eklendi.
 * Diyanet araması ile manuel benchmark eklendi.
 
 Planlanan geliştirmeler:

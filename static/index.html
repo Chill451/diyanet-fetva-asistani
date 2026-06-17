@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <title>Diyanet Fetva Asistanı Demo</title>
+  <title>Diyanet Kaynaklı Fetva Arama</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <style>
@@ -146,10 +146,10 @@
 </head>
 
 <body>
-  <h1>Diyanet Fetva Asistanı Demo</h1>
+  <h1>Diyanet Kaynaklı Fetva Arama</h1>
 
   <p class="subtitle">
-    v0.7 — Reranker destekli semantik fetva arama demosu.
+    v0.8 — Reranker destekli, kaynak gösteren semantik fetva arama demosu.
   </p>
 
   <div class="warning">
@@ -295,7 +295,7 @@
 
       let html = `
         <div class="answer">
-          <strong>Sonuç:</strong><br />
+          <strong>Kaynak arama sonucu:</strong><br />
           ${escapeHtml(answerText)}
           <br /><br />
           <span class="meta">Seçili kategori: ${escapeHtml(selectedCategoryText)}</span>

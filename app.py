@@ -15,6 +15,8 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 
 DATA_FILE = Path("data/fetvas.json")
+APP_VERSION = "0.8.0"
+SEARCH_MODE = "hybrid retrieval + cross-encoder reranker"
 
 # Türkçe için multilingual model kullanıyoruz.
 EMBEDDING_MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
@@ -37,12 +39,12 @@ class AskRequest(BaseModel):
 
 
 app = FastAPI(
-    title="Diyanet Fetva Asistanı Demo",
+    title="Diyanet Kaynaklı Fetva Arama Demo",
     description=(
         "Bu demo yeni fetva üretmez. "
         "Yalnızca yerel veri setindeki Diyanet fetvaları arasında kaynaklı arama yapar."
     ),
-    version="0.3.0",
+    version=APP_VERSION,
 )
 
 app.add_middleware(
@@ -571,7 +573,7 @@ def search_fetvas(
         "top_final_score": top_final_score,
         "top_retrieval_score": top_retrieval_score,
         "low_confidence": low_confidence,
-        "search_mode": "hybrid retrieval + cross-encoder reranker",
+        "search_mode": SEARCH_MODE,
     }
 
     return reranked_results[:top_k], metadata
@@ -586,11 +588,12 @@ def home():
 def health():
     return {
         "status": "ok",
-        "version": "0.3.0",
+        "version": APP_VERSION,
         "fetva_count": len(fetvas),
         "categories": get_categories(),
-        "search_mode": "title-weighted hybrid semantic search",
+        "search_mode": SEARCH_MODE,
         "embedding_model": EMBEDDING_MODEL_NAME,
+        "reranker_model": RERANKER_MODEL_NAME,
     }
 
 
@@ -654,7 +657,7 @@ def ask(request: AskRequest):
             "selected_category": category,
             "search_mode": metadata.get(
                 "search_mode",
-                "hybrid retrieval + cross-encoder reranker",
+                SEARCH_MODE,
             ),
             "message": message,
             "answer": message,
@@ -703,7 +706,7 @@ def ask(request: AskRequest):
         "selected_category": category,
         "search_mode": metadata.get(
             "search_mode",
-            "hybrid retrieval + cross-encoder reranker",
+            SEARCH_MODE,
         ),
         "message": message,
         "answer": message,
