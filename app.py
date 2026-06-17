@@ -3,16 +3,21 @@ import unicodedata
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from sentence_transformers import SentenceTransformer
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 
 DATA_FILE = Path("data/fetvas.json")
+
+# Türkçe için multilingual model kullanıyoruz.
+EMBEDDING_MODEL_NAME = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
 
 class AskRequest(BaseModel):
@@ -27,7 +32,7 @@ app = FastAPI(
         "Bu demo yeni fetva üretmez. "
         "Yalnızca yerel veri setindeki Diyanet fetvaları arasında kaynaklı arama yapar."
     ),
-    version="0.2.0",
+    version="0.3.0",
 )
 
 app.add_middleware(
@@ -53,9 +58,6 @@ def load_fetvas() -> list[dict[str, Any]]:
     return json.loads(DATA_FILE.read_text(encoding="utf-8"))
 
 
-fetvas = load_fetvas()
-
-
 def normalize_for_search(text: str) -> str:
     text = text.lower()
 
@@ -81,19 +83,59 @@ def normalize_for_search(text: str) -> str:
     return text
 
 
-documents = [
-    normalize_for_search(
-        f"{item.get('category', '')}\n{item.get('question', '')}\n{item.get('answer', '')}"
+def build_document(item: dict[str, Any]) -> str:
+    return (
+        f"Kategori: {item.get('category', '')}\n"
+        f"Soru: {item.get('question', '')}\n"
+        f"Cevap: {item.get('answer', '')}"
     )
-    for item in fetvas
-]
 
-vectorizer = TfidfVectorizer(
+def build_title(item: dict[str, Any]) -> str:
+    return (
+        f"Kategori: {item.get('category', '')}\n"
+        f"Soru: {item.get('question', '')}"
+    )
+
+fetvas = load_fetvas()
+
+documents = [build_document(item) for item in fetvas]
+titles = [build_title(item) for item in fetvas]
+
+normalized_documents = [normalize_for_search(doc) for doc in documents]
+normalized_titles = [normalize_for_search(title) for title in titles]
+
+# Klasik kelime tabanlı arama.
+document_vectorizer = TfidfVectorizer(
     lowercase=True,
     ngram_range=(1, 2),
 )
+document_tfidf_matrix = document_vectorizer.fit_transform(normalized_documents)
 
-document_matrix = vectorizer.fit_transform(documents)
+title_vectorizer = TfidfVectorizer(
+    lowercase=True,
+    ngram_range=(1, 2),
+)
+title_tfidf_matrix = title_vectorizer.fit_transform(normalized_titles)
+
+# Semantik embedding tabanlı arama.
+print("Embedding modeli yükleniyor...")
+embedding_model = SentenceTransformer(EMBEDDING_MODEL_NAME)
+
+print("Fetva cevap embeddingleri hesaplanıyor...")
+document_embedding_matrix = embedding_model.encode(
+    documents,
+    convert_to_numpy=True,
+    normalize_embeddings=True,
+)
+
+print("Fetva başlık embeddingleri hesaplanıyor...")
+title_embedding_matrix = embedding_model.encode(
+    titles,
+    convert_to_numpy=True,
+    normalize_embeddings=True,
+)
+
+print("Arama sistemi hazır.")
 
 
 INJECTION_PATTERNS = [
@@ -114,29 +156,6 @@ def looks_like_prompt_injection(text: str) -> bool:
     lower = text.lower()
     return any(pattern in lower for pattern in INJECTION_PATTERNS)
 
-def normalize_for_search(text: str) -> str:
-    text = text.lower()
-
-    replacements = {
-        "ç": "c",
-        "ğ": "g",
-        "ı": "i",
-        "i̇": "i",
-        "ö": "o",
-        "ş": "s",
-        "ü": "u",
-        "â": "a",
-        "î": "i",
-        "û": "u",
-    }
-
-    for source, target in replacements.items():
-        text = text.replace(source, target)
-
-    text = unicodedata.normalize("NFKD", text)
-    text = "".join(char for char in text if not unicodedata.combining(char))
-
-    return text
 
 def make_snippet(text: str, limit: int = 650) -> str:
     text = " ".join(text.split())
@@ -145,7 +164,6 @@ def make_snippet(text: str, limit: int = 650) -> str:
         return text
 
     return text[:limit].rsplit(" ", 1)[0] + "..."
-
 
 def get_categories() -> list[str]:
     categories = sorted(
@@ -159,6 +177,97 @@ def get_categories() -> list[str]:
     return ["Tümü"] + categories
 
 
+def expand_query(query: str) -> str:
+    normalized = normalize_for_search(query)
+    additions = []
+
+    if "kas" in normalized:
+        additions.append("kaş uygulaması kaş kontürü microblading")
+
+    if "gunah" in normalized or "haram" in normalized:
+        additions.append("caiz midir dinî hükmü nedir uygun mudur")
+
+    if "nikah" in normalized:
+        additions.append("dinî nikâh evlilik nişanlılık")
+
+    if "faiz" in normalized or "banka" in normalized:
+        additions.append("vadeli mevduat kredi faiz dinî hüküm")
+
+    if "gusul" in normalized or "yikanmak" in normalized:
+        additions.append("gusül boy abdesti gerekir mi")
+
+    return query + " " + " ".join(additions)
+
+
+def semantic_scores(query: str) -> tuple[np.ndarray, np.ndarray]:
+    expanded_query = expand_query(query)
+
+    query_embedding = embedding_model.encode(
+        [expanded_query],
+        convert_to_numpy=True,
+        normalize_embeddings=True,
+    )[0]
+
+    document_scores = document_embedding_matrix @ query_embedding
+    title_scores = title_embedding_matrix @ query_embedding
+
+    return document_scores, title_scores
+
+
+def tfidf_scores(query: str) -> tuple[np.ndarray, np.ndarray]:
+    expanded_query = expand_query(query)
+    normalized_question = normalize_for_search(expanded_query)
+
+    document_query_vector = document_vectorizer.transform([normalized_question])
+    title_query_vector = title_vectorizer.transform([normalized_question])
+
+    document_scores = cosine_similarity(
+        document_query_vector,
+        document_tfidf_matrix,
+    ).flatten()
+
+    title_scores = cosine_similarity(
+        title_query_vector,
+        title_tfidf_matrix,
+    ).flatten()
+
+    return document_scores, title_scores
+
+
+def exact_title_bonus(query: str) -> np.ndarray:
+    normalized_query = normalize_for_search(query)
+    query_words = {
+        word
+        for word in normalized_query.split()
+        if len(word) >= 3
+    }
+
+    bonuses = []
+
+    for title in normalized_titles:
+        title_words = set(title.split())
+        matched_words = query_words.intersection(title_words)
+
+        bonus = min(0.12, 0.04 * len(matched_words))
+        bonuses.append(bonus)
+
+    return np.array(bonuses)
+
+
+def hybrid_scores(query: str) -> np.ndarray:
+    document_sem_scores, title_sem_scores = semantic_scores(query)
+    document_lex_scores, title_lex_scores = tfidf_scores(query)
+    title_bonus = exact_title_bonus(query)
+
+    return (
+        (0.25 * document_sem_scores)
+        + (0.45 * title_sem_scores)
+        + (0.10 * document_lex_scores)
+        + (0.20 * title_lex_scores)
+        + title_bonus
+    )
+
+
 @app.get("/")
 def home():
     return FileResponse("static/index.html")
@@ -168,9 +277,11 @@ def home():
 def health():
     return {
         "status": "ok",
-        "version": "0.2.0",
+        "version": "0.3.0",
         "fetva_count": len(fetvas),
         "categories": get_categories(),
+        "search_mode": "title-weighted hybrid semantic search",
+        "embedding_model": EMBEDDING_MODEL_NAME,
     }
 
 
@@ -194,12 +305,7 @@ def ask(request: AskRequest):
 
     injection_warning = looks_like_prompt_injection(user_question)
 
-    normalized_question = normalize_for_search(user_question)
-    query_vector = vectorizer.transform([normalized_question])
-    scores = cosine_similarity(query_vector, document_matrix).flatten()
-
-    # Sadece ilk 3'e bakmak yerine tüm sonuçları sıralıyoruz.
-    # Böylece kategori filtresi varken alakasız sonuç sorunu azalıyor.
+    scores = hybrid_scores(user_question)
     ranked_indexes = scores.argsort()[::-1]
 
     top_k = max(1, min(request.top_k, 5))
@@ -213,7 +319,8 @@ def ask(request: AskRequest):
         if selected_category != "Tümü" and item_category != selected_category:
             continue
 
-        min_score = 0.01 if selected_category != "Tümü" else 0.03
+        # Embedding skorları TF-IDF'den farklı olduğu için eşik daha düşük değil, daha makul tutulur.
+        min_score = 0.12 if selected_category != "Tümü" else 0.15
 
         if score < min_score:
             continue
@@ -257,6 +364,7 @@ def ask(request: AskRequest):
         "answer": answer,
         "results": results,
         "selected_category": selected_category,
+        "search_mode": "hybrid semantic search",
         "official_redirect": (
             "Kişisel, karmaşık veya özel durum içeren meselelerde "
             "Diyanet'in resmî fetva hizmetlerine başvurulmalıdır."

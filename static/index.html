@@ -149,7 +149,7 @@
   <h1>Diyanet Fetva Asistanı Demo</h1>
 
   <p class="subtitle">
-    v0.2 — Kategori destekli kaynaklı fetva arama demosu.
+    v0.3 — Kategori destekli semantik fetva arama demosu.
   </p>
 
   <div class="warning">
@@ -255,6 +255,8 @@
             ${data.answer}
             <br /><br />
             <span class="meta">Seçili kategori: ${data.selected_category}</span>
+            <br />
+            <span class="meta">Arama modu: ${data.search_mode || "standard search"}</span>
             <br />
             <span class="meta">${data.official_redirect}</span>
           </div>
