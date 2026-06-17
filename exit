@@ -1,0 +1,5 @@
+[33m1644e3b[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mv0.3-semantic-search[m[33m, [m[1;31morigin/v0.3-semantic-search[m[33m)[m Add search evaluation test suite
+[33m4decec1[m Improve semantic search ranking with title weighting
+[33m623db43[m[33m ([m[1;31morigin/main[m[33m, [m[1;32mv0.2-categories[m[33m, [m[1;32mmain[m[33m)[m Add category filtering and Turkish search normalization
+[33m104eb99[m README.md changes
+[33m437f07c[m README.md changes
