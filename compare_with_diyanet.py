@@ -35,7 +35,12 @@ def reciprocal_rank(rank: int | None) -> float:
     return 1.0 / rank
 
 
-def get_our_rank(query: str, category: str, expected_title_contains: str, max_rank: int = 10) -> int:
+def get_our_rank(
+    query: str,
+    category: str,
+    expected_title_contains: str,
+    max_rank: int = 10,
+) -> int:
     scores = hybrid_scores(query)
     ranked_indexes = scores.argsort()[::-1]
 
@@ -117,13 +122,25 @@ def main():
     rows = []
 
     with BENCHMARK_FILE.open("r", encoding="utf-8-sig", newline="") as file:
-        reader = csv.DictReader(file)
+        sample = file.read(4096)
+        file.seek(0)
+
+        first_line = sample.splitlines()[0] if sample.splitlines() else ""
+
+        if "\t" in first_line:
+            delimiter = "\t"
+        else:
+            delimiter = ","
+
+        reader = csv.DictReader(file, delimiter=delimiter)
 
         for row in reader:
             query = row["query"]
             category = row["category"]
             expected = row["expected_title_contains"]
-            diyanet_rank = parse_rank(row.get("diyanet_rank", ""))
+
+            diyanet_exact_rank = parse_rank(row.get("diyanet_exact_rank", ""))
+            diyanet_relevant_rank = parse_rank(row.get("diyanet_relevant_rank", ""))
 
             our_rank = get_our_rank(
                 query=query,
@@ -139,9 +156,19 @@ def main():
                     "expected_title_contains": expected,
                     "query_type": row.get("query_type", ""),
                     "our_rank": our_rank,
-                    "diyanet_rank": "" if diyanet_rank is None else diyanet_rank,
+                    "diyanet_exact_rank": ""
+                    if diyanet_exact_rank is None
+                    else diyanet_exact_rank,
+                    "diyanet_relevant_rank": ""
+                    if diyanet_relevant_rank is None
+                    else diyanet_relevant_rank,
                     "our_rr": round(reciprocal_rank(our_rank), 4),
-                    "diyanet_rr": "" if diyanet_rank is None else round(reciprocal_rank(diyanet_rank), 4),
+                    "diyanet_exact_rr": ""
+                    if diyanet_exact_rank is None
+                    else round(reciprocal_rank(diyanet_exact_rank), 4),
+                    "diyanet_relevant_rr": ""
+                    if diyanet_relevant_rank is None
+                    else round(reciprocal_rank(diyanet_relevant_rank), 4),
                     "notes": row.get("notes", ""),
                 }
             )
@@ -155,9 +182,11 @@ def main():
             "expected_title_contains",
             "query_type",
             "our_rank",
-            "diyanet_rank",
+            "diyanet_exact_rank",
+            "diyanet_relevant_rank",
             "our_rr",
-            "diyanet_rr",
+            "diyanet_exact_rr",
+            "diyanet_relevant_rr",
             "notes",
         ]
 
@@ -166,19 +195,28 @@ def main():
         writer.writerows(rows)
 
     our_ranks = [int(row["our_rank"]) for row in rows]
-    diyanet_ranks = [
-        parse_rank(str(row["diyanet_rank"]))
+
+    diyanet_exact_ranks = [
+        parse_rank(str(row["diyanet_exact_rank"]))
         for row in rows
-        if str(row["diyanet_rank"]).strip() != ""
+        if str(row["diyanet_exact_rank"]).strip() != ""
+    ]
+
+    diyanet_relevant_ranks = [
+        parse_rank(str(row["diyanet_relevant_rank"]))
+        for row in rows
+        if str(row["diyanet_relevant_rank"]).strip() != ""
     ]
 
     print("\nKarşılaştırma benchmark sonucu")
     print("=" * 80)
     print(f"Toplam test sorgusu: {len(rows)}")
-    print(f"Diyanet rank bilgisi girilmiş sorgu: {len(diyanet_ranks)}")
+    print(f"Diyanet exact rank bilgisi girilmiş sorgu: {len(diyanet_exact_ranks)}")
+    print(f"Diyanet relevant rank bilgisi girilmiş sorgu: {len(diyanet_relevant_ranks)}")
 
     print_summary(summarize_ranks("Bizim sistem", our_ranks))
-    print_summary(summarize_ranks("Diyanet araması", diyanet_ranks))
+    print_summary(summarize_ranks("Diyanet araması - exact match", diyanet_exact_ranks))
+    print_summary(summarize_ranks("Diyanet araması - relevant match", diyanet_relevant_ranks))
 
     print("\nDetaylı sonuç dosyası oluşturuldu:")
     print(OUTPUT_FILE)

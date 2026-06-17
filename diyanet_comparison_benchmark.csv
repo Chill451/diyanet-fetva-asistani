@@ -1,34 +1,34 @@
-query,category,expected_title_contains,query_type,diyanet_rank,notes
-"Gusül hangi durumlarda gerekir?","Temizlik","Gusül boy abdesti","günlük dil",,
-"Rüyada boşalınca yıkanmak gerekir mi?","Temizlik","İhtilam olmak guslü gerektirir mi","günlük dil",,
-"Abdest nasıl alınır?","Temizlik","Abdest nedir ve nasıl alınır","kolay",,
-"Su yoksa abdest yerine ne yapılır?","Temizlik","Teyemmüm nedir","terim bilmiyor",,
-"Kadına dokunmak abdesti bozar mı?","Temizlik","Karşı cinse dokunmak","günlük dil",,
-"Diş dolgusu gusle engel mi?","Temizlik","Diş dolgusu yaptırmak","günlük dil",,
-"Beyaz akıntı abdesti bozar mı?","Kadınlara Özgü Haller","Kadınlardan gelen beyaz ve kokusuz akıntı","günlük dil",,
-"Kadınlar adetliyken oruç tutabilir mi?","Kadınlara Özgü Haller","Kadınlar âdet ve lohusalık hallerinde oruç","günlük dil",,
-"Leke görünce oruç tutulur mu?","Kadınlara Özgü Haller","Âdet geciktirici hap","günlük dil",,
-"Kaza namazı borcu olan sünnet kılabilir mi?","Namaz","Kaza namazı borcu olan kimse sünnet","günlük dil",,
-"Namazda hata yapınca ne yapılır?","Namaz","Hangi sebeplerle sehiv secdesi","terim bilmiyor",,
-"Yolculukta arabada namaz kılınır mı?","Namaz","Ulaşım araçlarında farz veya nafile namazlar","günlük dil",,
-"İş yüzünden cumaya gidememek olur mu?","Namaz","İş vaktinin cumaya denk gelmesi","günlük dil",,
-"Diş fırçalamak orucu bozar mı?","Oruç","Diş fırçalamak orucu bozar mı","kolay",,
-"Orucu bilerek bozarsam ne olur?","Oruç","Orucu kasten bozmanın hükmü","günlük dil",,
-"İğne yaptırmak orucu bozar mı?","Oruç","Orucu bozan ve bozmayan muayene","günlük dil",,
-"Zekat kimlere verilir?","Zekat ve Sadaka","Zekât kimlere verilir","kolay",,
-"Kardeşe zekat verilir mi?","Zekat ve Sadaka","Fakir kardeşe zekât verilebilir mi","günlük dil",,
-"Derneğe zekat verilir mi?","Zekat ve Sadaka","Sivil toplum kuruluşlarına zekât","günlük dil",,
-"Kurban eti nasıl dağıtılır?","Kurban","Kurban eti nasıl değerlendirilmelidir","günlük dil",,
-"Vekaletle kurban kesilir mi?","Kurban","Vekâlet yoluyla kurban kesilebilir mi","kolay",,
-"Dövme yaptırmak günah mı?","Giyim ve Estetik","Dövme yaptırmak caiz midir","günlük dil",,
-"Dövme namaza engel mi?","Giyim ve Estetik","Bedeninde dövme bulunan kişinin namazı","günlük dil",,
-"Kaş yaptırmak günah mı?","Giyim ve Estetik","Kaş uygulaması","günlük dil",,
-"Nişanlıyken dini nikah kıymak uygun mu?","Aile","Nişanlıların rahat görüşebilmek","günlük dil",,
-"Mehir nedir?","Aile","Mehir ne demektir","kolay",,
-"Üç talakla boşamak geçerli mi?","Aile","Bir defada iki veya üç talakla","günlük dil",,
-"İddet süresi nedir?","Aile","İddet ne demektir","kolay",,
-"Bankaya para koyup faiz almak caiz mi?","Ticaret ve Finans","Bankaların vadeli mevduat","günlük dil",,
-"Krediye kefil olmak caiz mi?","Ticaret ve Finans","Faizli kredi almak isteyen kişiye kefil","günlük dil",,
-"Haram iş yapan yere dükkan kiraya verilir mi?","Ticaret ve Finans","Dinen haram olan işlemler için bir gayrimenkulün kiraya","günlük dil",,
-"Sigorta caiz mi?","Günlük Hayat","Sigortanın dinî hükmü","kolay",,
-"Kandillerin dindeki yeri nedir?","Günlük Hayat","Mübârek gün ve geceler ile kandillerin","kolay",,
+query	category	expected_title_contains	query_type	our_rank	diyanet_exact_rank	diyanet_relevant_rank	our_rr	diyanet_exact_rr	diyanet_relevant_rr	notes
+Gusül hangi durumlarda gerekir?	Temizlik	Gusül boy abdesti	günlük dil	1	0	0	1			
+Rüyada boşalınca yıkanmak gerekir mi?	Temizlik	İhtilam olmak guslü gerektirir mi	günlük dil	1	0	0	1			
+Abdest nasıl alınır?	Temizlik	Abdest nedir ve nasıl alınır	kolay	1	0	0	1			
+Su yoksa abdest yerine ne yapılır?	Temizlik	Teyemmüm nedir	terim bilmiyor	1	0	2	1			
+Kadına dokunmak abdesti bozar mı?	Temizlik	Karşı cinse dokunmak	günlük dil	1	4	4	1			
+Diş dolgusu gusle engel mi?	Temizlik	Diş dolgusu yaptırmak	günlük dil	1	1	1	1			
+Beyaz akıntı abdesti bozar mı?	Kadınlara Özgü Haller	Kadınlardan gelen beyaz ve kokusuz akıntı	günlük dil	1	1	1	1			
+Kadınlar adetliyken oruç tutabilir mi?	Kadınlara Özgü Haller	Kadınlar âdet ve lohusalık hallerinde oruç	günlük dil	1	0	0	1			
+Leke görünce oruç tutulur mu?	Kadınlara Özgü Haller	Âdet geciktirici hap	günlük dil	1	2	2	1			
+Kaza namazı borcu olan sünnet kılabilir mi?	Namaz	Kaza namazı borcu olan kimse sünnet	günlük dil	1	1	1	1			
+Namazda hata yapınca ne yapılır?	Namaz	Hangi sebeplerle sehiv secdesi	terim bilmiyor	1	0	0	1			
+Yolculukta arabada namaz kılınır mı?	Namaz	Ulaşım araçlarında farz veya nafile namazlar	günlük dil	1	0	0	1			
+İş yüzünden cumaya gidememek olur mu?	Namaz	İş vaktinin cumaya denk gelmesi	günlük dil	1	0	0	1			
+Diş fırçalamak orucu bozar mı?	Oruç	Diş fırçalamak orucu bozar mı	kolay	1	2	2	1			
+Orucu bilerek bozarsam ne olur?	Oruç	Orucu kasten bozmanın hükmü	günlük dil	1	0	0	1			
+İğne yaptırmak orucu bozar mı?	Oruç	Orucu bozan ve bozmayan muayene	günlük dil	1	1	1	1			
+Zekat kimlere verilir?	Zekat ve Sadaka	Zekât kimlere verilir	kolay	1	2	2	1			
+Kardeşe zekat verilir mi?	Zekat ve Sadaka	Fakir kardeşe zekât verilebilir mi	günlük dil	1	1	1	1			
+Derneğe zekat verilir mi?	Zekat ve Sadaka	Sivil toplum kuruluşlarına zekât	günlük dil	2	0	1	0.5			
+Kurban eti nasıl dağıtılır?	Kurban	Kurban eti nasıl değerlendirilmelidir	günlük dil	1	4	4	1			
+Vekaletle kurban kesilir mi?	Kurban	Vekâlet yoluyla kurban kesilebilir mi	kolay	1	4	4	1			
+Dövme yaptırmak günah mı?	Giyim ve Estetik	Dövme yaptırmak caiz midir	günlük dil	1	3	3	1			
+Dövme namaza engel mi?	Giyim ve Estetik	Bedeninde dövme bulunan kişinin namazı	günlük dil	1	1	1	1			
+Kaş yaptırmak günah mı?	Giyim ve Estetik	Kaş uygulaması	günlük dil	1	1	1	1			
+Nişanlıyken dini nikah kıymak uygun mu?	Aile	Nişanlıların rahat görüşebilmek	günlük dil	1	1	1	1			
+Mehir nedir?	Aile	Mehir ne demektir	kolay	1	0	1	1			
+Üç talakla boşamak geçerli mi?	Aile	Bir defada iki veya üç talakla	günlük dil	1	1	1	1			
+İddet süresi nedir?	Aile	İddet ne demektir	kolay	1	0	4	1			
+Bankaya para koyup faiz almak caiz mi?	Ticaret ve Finans	Bankaların vadeli mevduat	günlük dil	1	0	0	1			
+Krediye kefil olmak caiz mi?	Ticaret ve Finans	Faizli kredi almak isteyen kişiye kefil	günlük dil	1	1	1	1			
+Haram iş yapan yere dükkan kiraya verilir mi?	Ticaret ve Finans	Dinen haram olan işlemler için bir gayrimenkulün kiraya	günlük dil	1	0	0	1			
+Sigorta caiz mi?	Günlük Hayat	Sigortanın dinî hükmü	kolay	1	1	1	1			
+Kandillerin dindeki yeri nedir?	Günlük Hayat	Mübârek gün ve geceler ile kandillerin	kolay	1	1	1	1			
